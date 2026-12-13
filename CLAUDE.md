@@ -19,6 +19,7 @@ The Auth Service is the single owner of user credentials and token lifecycle for
 - Authenticated-identity endpoint (`/me`)
 - Password change (called by the Settings Service on the user's behalf)
 - Brute-force protection on login
+- The database design found in 'docs/auth-design' folder
 
 ### Out of scope (do not build unless explicitly requested)
 - Profile data (name, phone, preferences) → **Settings Service**

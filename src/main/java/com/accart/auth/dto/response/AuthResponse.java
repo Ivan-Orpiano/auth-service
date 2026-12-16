@@ -1,4 +1,7 @@
 ﻿package com.accart.auth.dto.response;
 
-public class AuthResponse {
+public record AuthResponse(
+        TokenResponse tokens,
+        UserResponse user
+) {
 }

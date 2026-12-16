@@ -1,4 +1,14 @@
 ﻿package com.accart.auth.dto.response;
 
-public class SessionResponse {
+import java.time.Instant;
+import java.util.UUID;
+
+public record SessionResponse(
+        UUID id,
+        String userAgent,
+        String ipAddress,
+        Instant createdAt,
+        Instant expiresAt,
+        boolean current
+) {
 }

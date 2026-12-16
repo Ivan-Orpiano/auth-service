@@ -1,4 +1,6 @@
 ﻿package com.accart.auth.dto.response;
 
-public class RegisterResponse {
-}
+public record RegisterResponse(
+        UserResponse user,
+        String message
+){}

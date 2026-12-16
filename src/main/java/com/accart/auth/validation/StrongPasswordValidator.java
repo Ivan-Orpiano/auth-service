@@ -7,8 +7,8 @@ import java.nio.charset.StandardCharsets;
 
 public class StrongPasswordValidator implements ConstraintValidator<StrongPassword, String> {
 
-    static final int MIN_LENGTH = 8;
-    static final int MAX_BYTES = 72; // BCrypt input limit
+    public static final int MIN_LENGTH = 8;
+    public static final int MAX_BYTES = 72; // BCrypt input limit
 
     @Override
     public boolean isValid(String value, ConstraintValidatorContext context) {

@@ -1,4 +1,4 @@
-﻿package com.accart.auth.config;
+package com.accart.auth.config;
 
 import com.accart.auth.entity.User;
 import com.accart.auth.security.AuthenticatedUser;
@@ -9,7 +9,7 @@ import com.accart.auth.security.web.RestAuthenticationEntryPoint;
 import com.accart.auth.security.web.SecurityErrorWriter;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
+import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -36,7 +36,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 @WebMvcTest(controllers = SecurityConfigTest.ProbeController.class)
 @Import({SecurityConfig.class, JwtConfig.class, AuthConfig.class, JwtAccessTokenService.class,
-        RestAuthenticationEntryPoint.class, RestAccessDeniedHandler.class, SecurityErrorWriter.class})
+        RestAuthenticationEntryPoint.class, RestAccessDeniedHandler.class, SecurityErrorWriter.class,
+        SecurityConfigTest.ProbeController.class})
 class SecurityConfigTest {
 
     @DynamicPropertySource

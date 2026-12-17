@@ -1,4 +1,4 @@
-﻿package com.accart.auth.security.jwt;
+package com.accart.auth.security.jwt;
 
 import com.accart.auth.config.AuthProperties;
 import com.accart.auth.config.JwtConfig;
@@ -19,6 +19,7 @@ import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.assertj.core.api.Assertions.assertThatCode;
 
 class JwtAccessTokenServiceTest {
 
@@ -108,6 +109,22 @@ class JwtAccessTokenServiceTest {
         AuthProperties invalid = properties("not base64 !!", "accart-auth");
 
         assertThatThrownBy(() -> jwtConfig.jwtEncoder(invalid)).isInstanceOf(IllegalStateException.class);
+    }
+
+    @Test
+    void unresolvedPlaceholderGivesAClearMessage() {
+        AuthProperties unset = properties("${JWT_SECRET}", "accart-auth");
+
+        assertThatThrownBy(() -> jwtConfig.jwtEncoder(unset))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("JWT_SECRET");
+    }
+
+    @Test
+    void surroundingWhitespaceInSecretIsIgnored() {
+        AuthProperties padded = properties(secret(1) + "\n", "accart-auth");
+
+        assertThatCode(() -> jwtConfig.jwtEncoder(padded)).doesNotThrowAnyException();
     }
 
     private static AuthProperties properties(String secret, String issuer) {

@@ -35,6 +35,8 @@ CLAUDE.md
 docker/mysql/init/
 .mvn/wrapper/
 docs/
+/config/application-local.properties
+
 
 # Environment and Secrets
 .env

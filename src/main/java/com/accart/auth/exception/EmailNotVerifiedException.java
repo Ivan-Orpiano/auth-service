@@ -1,4 +1,4 @@
-﻿// File: EmailNotVerifiedException.java
+// File: EmailNotVerifiedException.java
 package com.accart.auth.exception;
 
 public class EmailNotVerifiedException extends AuthException {

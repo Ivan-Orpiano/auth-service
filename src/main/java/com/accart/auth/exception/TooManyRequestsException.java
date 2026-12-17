@@ -1,4 +1,4 @@
-﻿package com.accart.auth.exception;
+package com.accart.auth.exception;
 
 import java.time.Duration;
 

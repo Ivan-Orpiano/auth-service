@@ -1,4 +1,4 @@
-﻿// File: AccountDisabledException.java
+// File: AccountDisabledException.java
 package com.accart.auth.exception;
 
 public class AccountDisabledException extends AuthException {

@@ -1,4 +1,4 @@
-﻿// File: EmailAlreadyRegisteredException.java
+// File: EmailAlreadyRegisteredException.java
 package com.accart.auth.exception;
 
 public class EmailAlreadyRegisteredException extends AuthException {

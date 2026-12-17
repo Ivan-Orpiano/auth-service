@@ -1,4 +1,11 @@
 ﻿package com.accart.auth.security.jwt;
 
-public class AccessTokenService {
+import com.accart.auth.entity.User;
+
+import java.util.UUID;
+
+public interface AccessTokenService {
+
+    /** Issues a signed access token bound to the user and the login session it belongs to. */
+    AccessToken issue(User user, UUID sessionId);
 }

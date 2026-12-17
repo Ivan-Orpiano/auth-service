@@ -1,4 +1,4 @@
-﻿package com.accart.auth.security;
+package com.accart.auth.security;
 
 import com.accart.auth.security.jwt.JwtClaims;
 import org.springframework.security.oauth2.jwt.Jwt;

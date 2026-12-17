@@ -18,7 +18,9 @@ public record AuthProperties(
         @Valid @DefaultValue Tokens tokens,
         @Valid @DefaultValue Password password,
         @Valid @NotNull Jwt jwt,
-        @Valid @DefaultValue Cors cors
+        @Valid @DefaultValue Cors cors,
+        @Valid @DefaultValue Email email,
+        @Valid @DefaultValue Frontend frontend
 ) {
 
     public record Tokens(
@@ -48,5 +50,17 @@ public record AuthProperties(
         public Cors {
             allowedOrigins = allowedOrigins == null ? List.of() : List.copyOf(allowedOrigins);
         }
+    }
+
+    /** Minimum gap between verification or reset emails for one account. */
+    public record Email(
+            @NotNull @DefaultValue("60s") Duration resendCooldown
+    ) {
+    }
+
+    /** Base URL of the React app, used to build the links inside emails. */
+    public record Frontend(
+            @NotBlank @DefaultValue("http://localhost:5173") String baseUrl
+    ) {
     }
 }

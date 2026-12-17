@@ -64,4 +64,14 @@ public interface UserSessionRepository extends JpaRepository<UserSession, UUID> 
     @Modifying(flushAutomatically = true)
     @Query("delete from UserSession s where s.expiresAt < :cutoff or s.revokedAt < :cutoff")
     int deleteStale(@Param("cutoff") Instant cutoff);
+
+
+    /** Check the seesion still active **/
+    @Query("""
+        select count(s) > 0 from UserSession s
+         where s.id = :id and s.user.id = :userId
+           and s.revokedAt is null and s.expiresAt > :now
+        """)
+    boolean existsActive(@Param("id") UUID id, @Param("userId") UUID userId, @Param("now") Instant now);
+
 }

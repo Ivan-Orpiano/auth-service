@@ -1,4 +1,4 @@
-﻿package com.accart.auth.config;
+package com.accart.auth.config;
 
 import com.accart.auth.security.jwt.JwtClaims;
 import com.accart.auth.security.web.RestAccessDeniedHandler;

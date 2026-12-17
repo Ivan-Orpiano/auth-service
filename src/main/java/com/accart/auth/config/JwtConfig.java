@@ -1,4 +1,4 @@
-﻿package com.accart.auth.config;
+package com.accart.auth.config;
 
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -45,17 +45,35 @@ public class JwtConfig {
     }
 
     private static SecretKey secretKey(AuthProperties properties) {
-        byte[] bytes;
-        try {
-            bytes = Base64.getDecoder().decode(properties.jwt().secret());
-        } catch (IllegalArgumentException e) {
-            throw new IllegalStateException("accart.auth.jwt.secret must be Base64-encoded");
+        String secret = properties.jwt().secret().trim();
+
+        // Boot leaves an unresolved ${...} placeholder as literal text instead of failing.
+        if (secret.startsWith("${")) {
+            throw new IllegalStateException(
+                    "accart.auth.jwt.secret is not set: the JWT_SECRET environment variable "
+                            + "was not found by this process");
         }
+
+        byte[] bytes = decode(secret);
         if (bytes.length < MIN_SECRET_BYTES) {
             throw new IllegalStateException(
                     "accart.auth.jwt.secret must decode to at least " + MIN_SECRET_BYTES + " bytes");
         }
         return new SecretKeySpec(bytes, "HmacSHA256");
+    }
+
+    private static byte[] decode(String secret) {
+        try {
+            return Base64.getDecoder().decode(secret);
+        } catch (IllegalArgumentException standardFailure) {
+            try {
+                return Base64.getUrlDecoder().decode(secret); // tolerate URL-safe Base64 (- and _)
+            } catch (IllegalArgumentException urlSafeFailure) {
+                throw new IllegalStateException(
+                        "accart.auth.jwt.secret is set but is not valid Base64 "
+                                + "(check for quotes, spaces, or line breaks around the value)");
+            }
+        }
     }
 
     private static OAuth2TokenValidator<Jwt> requiredClaimsValidator() {

@@ -31,6 +31,10 @@ build/
 
 ### VS Code ###
 .vscode/
+CLAUDE.md
+docker/mysql/init/
+.mvn/wrapper/
+docs/
 
 # Environment and Secrets
 .env

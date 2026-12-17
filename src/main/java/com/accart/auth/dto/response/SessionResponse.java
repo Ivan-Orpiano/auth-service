@@ -1,4 +1,4 @@
-﻿package com.accart.auth.dto.response;
+package com.accart.auth.dto.response;
 
 import java.time.Instant;
 import java.util.UUID;

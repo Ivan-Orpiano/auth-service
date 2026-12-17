@@ -1,4 +1,4 @@
-﻿package com.accart.auth.dto.request;
+package com.accart.auth.dto.request;
 
 import com.accart.auth.util.EmailNormalizer;
 import com.accart.auth.validation.StrongPassword;

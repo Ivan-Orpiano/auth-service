@@ -1,4 +1,4 @@
-﻿package com.accart.auth.dto.response;
+package com.accart.auth.dto.response;
 
 public record RegisterResponse(
         UserResponse user,

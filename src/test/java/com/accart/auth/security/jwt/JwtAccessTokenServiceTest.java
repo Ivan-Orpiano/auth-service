@@ -132,7 +132,9 @@ class JwtAccessTokenServiceTest {
                 new AuthProperties.Tokens(ACCESS_TTL, Duration.ofDays(30), Duration.ofHours(24), Duration.ofMinutes(30)),
                 new AuthProperties.Password(12),
                 new AuthProperties.Jwt(secret, issuer),
-                new AuthProperties.Cors(List.of()));
+                new AuthProperties.Cors(List.of()),
+                new AuthProperties.Email(Duration.ofSeconds(60)),
+                new AuthProperties.Frontend("http://localhost:5173"));
     }
 
     private static String secret(int fill) {

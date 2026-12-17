@@ -1,4 +1,4 @@
-﻿package com.accart.auth.security.jwt;
+package com.accart.auth.security.jwt;
 
 public record AccessToken(String value, long expiresInSeconds) {
 

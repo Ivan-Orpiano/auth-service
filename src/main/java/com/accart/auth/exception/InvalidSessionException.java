@@ -1,4 +1,4 @@
-﻿package com.accart.auth.exception;
+package com.accart.auth.exception;
 
 public class InvalidSessionException extends AuthException {
     public InvalidSessionException() {

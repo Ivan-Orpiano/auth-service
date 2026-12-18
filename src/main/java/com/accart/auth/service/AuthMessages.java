@@ -1,4 +1,4 @@
-﻿package com.accart.auth.service;
+package com.accart.auth.service;
 
 public final class AuthMessages {
 

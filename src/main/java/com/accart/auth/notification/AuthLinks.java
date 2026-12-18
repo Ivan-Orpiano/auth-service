@@ -1,4 +1,4 @@
-﻿package com.accart.auth.notification;
+package com.accart.auth.notification;
 
 import com.accart.auth.config.AuthProperties;
 import org.springframework.stereotype.Component;

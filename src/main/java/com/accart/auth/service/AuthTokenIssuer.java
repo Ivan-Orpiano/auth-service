@@ -1,4 +1,4 @@
-﻿package com.accart.auth.service;
+package com.accart.auth.service;
 
 import com.accart.auth.config.AuthProperties;
 import com.accart.auth.dto.response.TokenResponse;

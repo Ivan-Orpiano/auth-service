@@ -1,0 +1,4 @@
+accart:
+  auth:
+    mail:
+      provider: logging

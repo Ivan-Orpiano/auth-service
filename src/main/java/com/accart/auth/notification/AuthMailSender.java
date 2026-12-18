@@ -1,4 +1,4 @@
-﻿package com.accart.auth.notification;
+package com.accart.auth.notification;
 
 public interface AuthMailSender {
 

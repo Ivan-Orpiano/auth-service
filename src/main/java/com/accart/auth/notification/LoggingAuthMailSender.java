@@ -1,4 +1,4 @@
-﻿package com.accart.auth.notification;
+package com.accart.auth.notification;
 
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;

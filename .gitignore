@@ -33,10 +33,23 @@ build/
 .vscode/
 CLAUDE.md
 docker/mysql/init/
-.mvn/wrapper/
 docs/
 /config/application-local.properties
+/config/application-default.properties
 
 
 # Environment and Secrets
 .env
+.env.*
+!.env.example
+/secrets/
+.dockerignore
+.env.example
+.mvn/
+Dockerfile
+IMPLEMENTATION_NOTES.md
+docker-compose.yml
+frontend/
+scripts/
+src/main/resources/application-docker.properties
+src/main/resources/db/

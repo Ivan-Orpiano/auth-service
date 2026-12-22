@@ -1,0 +1,12 @@
+Verify your email
+
+Welcome to AcCart! Open the link below and enter the password you chose when you signed up.
+
+Verify email
+{{link}}
+
+This one-time link expires in {{lifetime}}.
+
+If you didn’t create an AcCart account, you can ignore this email.
+
+AcCart

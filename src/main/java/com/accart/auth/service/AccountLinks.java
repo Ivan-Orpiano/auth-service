@@ -61,7 +61,7 @@ class AccountLinks {
         token.setTokenHash(OpaqueTokens.hash(raw));
         token.setExpiresAt(now.plus(verificationTtl));
         verifications.save(token);
-        events.publishEvent(new AccountMail(VERIFICATION, user.getEmail(), raw));
+        events.publishEvent(new AccountMail(VERIFICATION, user.getEmail(), raw, verificationTtl));
     }
 
     void sendReset(User user) {
@@ -76,7 +76,7 @@ class AccountLinks {
         token.setTokenHash(OpaqueTokens.hash(raw));
         token.setExpiresAt(now.plus(resetTtl));
         resets.save(token);
-        events.publishEvent(new AccountMail(PASSWORD_RESET, user.getEmail(), raw));
+        events.publishEvent(new AccountMail(PASSWORD_RESET, user.getEmail(), raw, resetTtl));
     }
 
     // Lock the account before updating its tokens, in the same order as resend and password change.

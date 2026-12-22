@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Verify your email | AcCart</title>
+    <style>
+        .action:hover { background-color: #8000cc !important; }
+        @media only screen and (max-width: 520px) {
+            .page { padding: 24px 12px !important; }
+            .card { padding: 28px 20px !important; }
+            .heading { font-size: 27px !important; line-height: 34px !important; }
+        }
+    </style>
+</head>
+<body style="margin:0; padding:0; background-color:#faf7ff;">
+<div style="display:none; max-height:0; overflow:hidden; mso-hide:all;">Confirm your email address to finish setting up your AcCart account.</div>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#faf7ff"
+       style="background-image:linear-gradient(145deg,#faf7ff,#f8f8fa 60%,#f6f1fb);">
+    <tr>
+        <td class="page" align="center" style="padding:40px 16px; font-family:Inter,'Segoe UI',Arial,sans-serif;">
+            <!--[if mso]><table role="presentation" width="480" cellpadding="0" cellspacing="0" border="0"><tr><td><![endif]-->
+            <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"
+                   style="max-width:480px; table-layout:fixed;">
+                <tr>
+                    <td align="center" style="padding-bottom:24px; color:#000000; font-family:'Playfair Display',Georgia,serif; font-size:32px; line-height:38px; font-weight:900; letter-spacing:-1px;">
+                        Ac<span style="color:#a100ff;">Cart</span>
+                    </td>
+                </tr>
+                <tr>
+                    <td class="card" align="center" bgcolor="#ffffff"
+                        style="padding:36px; border:1px solid #ece6f1; border-radius:22px; box-shadow:0 14px 44px rgba(57,23,76,0.07);">
+                        <img src="mail.png" width="56" height="56" alt="" style="display:block; border:0;">
+                        <h1 class="heading" style="margin:16px 0 12px; color:#000000; font-family:'Playfair Display',Georgia,serif; font-size:32px; font-weight:800; line-height:38px; letter-spacing:-0.6px;">
+                            Verify your email
+                        </h1>
+                        <p style="margin:0 0 24px; color:#54505a; font-size:16px; line-height:25px;">
+                            Welcome to AcCart! On the next page, enter the password you chose when you signed up.
+                        </p>
+                        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+                            <tr>
+                                <td align="center" bgcolor="#a100ff" style="border-radius:50px; mso-padding-alt:14px 24px;">
+                                    <a class="action" href="{{link}}" style="display:block; padding:14px 24px; border-radius:50px; background-color:#a100ff; color:#ffffff; font-size:16px; font-weight:600; line-height:22px; text-decoration:none;">
+                                        Verify email
+                                    </a>
+                                </td>
+                            </tr>
+                        </table>
+                        <p style="margin:14px 0 24px; color:#6b6b6b; font-size:14px; line-height:21px;">
+                            This one-time link expires in <strong style="color:#403a47;">{{lifetime}}</strong>.
+                        </p>
+                        <p style="margin:0 0 8px; padding-top:20px; border-top:1px solid #ece6f1; color:#6b6b6b; font-size:14px; line-height:21px;">
+                            You can also copy this link into your browser.
+                        </p>
+                        <a href="{{link}}" style="color:#8000cc; font-size:13px; line-height:20px; word-break:break-all; overflow-wrap:anywhere; text-decoration:underline;">{{link}}</a>
+                    </td>
+                </tr>
+                <tr>
+                    <td align="center" style="padding:22px 20px 0; color:#6b6b6b; font-size:13px; line-height:20px;">
+                        If you didn’t create an AcCart account, you can ignore this email.
+                    </td>
+                </tr>
+            </table>
+            <!--[if mso]></td></tr></table><![endif]-->
+        </td>
+    </tr>
+</table>
+</body>
+</html>

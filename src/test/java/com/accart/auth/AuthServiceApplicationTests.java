@@ -1,14 +1,17 @@
 package com.accart.auth;
 
+import jakarta.mail.Multipart;
+import jakarta.mail.internet.MimeMessage;
 import jakarta.servlet.http.Cookie;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.mail.SimpleMailMessage;
 import org.springframework.mail.javamail.JavaMailSender;
+import org.springframework.mail.javamail.JavaMailSenderImpl;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
@@ -24,12 +27,14 @@ import java.util.concurrent.Callable;
 import java.util.concurrent.CyclicBarrier;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
+import java.util.regex.Pattern;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.containsString;
 import static org.mockito.Mockito.clearInvocations;
 import static org.mockito.Mockito.timeout;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
@@ -40,12 +45,20 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 class AuthServiceApplicationTests {
     private static final String ROOT = "/api/v1/auth";
     private static final String ORIGIN = "http://localhost:5173";
+    private static final Pattern ACCOUNT_LINK = Pattern.compile(
+            Pattern.quote(ORIGIN) + "/(?:verify-email|reset-password)#token=([A-Za-z0-9_-]{43})");
     private static final String PASSWORD = "River-train-514!";
 
     @Autowired MockMvc mvc;
     @Autowired ObjectMapper json;
     @Autowired JdbcTemplate jdbc;
     @MockitoBean JavaMailSender sender;
+
+    @BeforeEach
+    void createMessagesInMemory() {
+        var factory = new JavaMailSenderImpl();
+        when(sender.createMimeMessage()).thenAnswer(invocation -> factory.createMimeMessage());
+    }
 
     @DynamicPropertySource
     static void signingKey(DynamicPropertyRegistry properties) throws GeneralSecurityException {
@@ -237,11 +250,17 @@ class AuthServiceApplicationTests {
                 """.formatted(email, PASSWORD)).andExpect(status().isAccepted()).andExpect(content().string(""));
     }
 
-    private String mailToken() {
-        var mail = ArgumentCaptor.forClass(SimpleMailMessage.class);
+    private String mailToken() throws Exception {
+        var mail = ArgumentCaptor.forClass(MimeMessage.class);
         verify(sender, timeout(5000)).send(mail.capture());
         clearInvocations(sender);
-        return mail.getValue().getText().split("#token=")[1];
+
+        var related = (Multipart) mail.getValue().getContent();
+        var alternatives = (Multipart) related.getBodyPart(0).getContent();
+        var link = ACCOUNT_LINK.matcher((String) alternatives.getBodyPart(0).getContent());
+        assertThat(link.find()).as("plain-text account link").isTrue();
+        assertThat((String) alternatives.getBodyPart(1).getContent()).contains("href=\"" + link.group() + "\"");
+        return link.group(1);
     }
 
     private ResultActions verifyLink(String token) throws Exception {

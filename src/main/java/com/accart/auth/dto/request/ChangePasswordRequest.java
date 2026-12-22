@@ -1,15 +1,10 @@
 package com.accart.auth.dto.request;
 
-import com.accart.auth.validation.StrongPassword;
-import jakarta.validation.constraints.NotBlank;
-import jakarta.validation.constraints.Size;
+import com.accart.auth.validation.Password;
 
 public record ChangePasswordRequest(
-        @NotBlank @Size(max = 128) String currentPassword,
-        @NotBlank @StrongPassword String newPassword
-) {
+        @Password(existing = true, message = "Invalid password length") String currentPassword,
+        @Password String newPassword) {
     @Override
-    public String toString() {
-        return "ChangePasswordRequest[REDACTED]";
-    }
+    public String toString() { return "ChangePasswordRequest[redacted]"; }
 }

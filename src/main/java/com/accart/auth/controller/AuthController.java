@@ -1,92 +1,74 @@
 package com.accart.auth.controller;
 
-import com.accart.auth.dto.request.ForgotPasswordRequest;
 import com.accart.auth.dto.request.LoginRequest;
-import com.accart.auth.dto.request.RefreshTokenRequest;
-import com.accart.auth.dto.request.RegisterRequest;
-import com.accart.auth.dto.request.ResendVerificationRequest;
-import com.accart.auth.dto.request.ResetPasswordRequest;
-import com.accart.auth.dto.request.VerifyEmailRequest;
-import com.accart.auth.dto.response.AuthResponse;
-import com.accart.auth.dto.response.MessageResponse;
-import com.accart.auth.dto.response.RegisterResponse;
 import com.accart.auth.dto.response.TokenResponse;
-import com.accart.auth.security.AuthenticatedUser;
+import com.accart.auth.dto.response.UserResponse;
 import com.accart.auth.service.AuthenticationService;
-import com.accart.auth.service.ClientContext;
-import com.accart.auth.service.EmailVerificationService;
-import com.accart.auth.service.PasswordResetService;
-import com.accart.auth.service.RegistrationService;
+import com.accart.auth.service.AuthenticationService.Client;
+import com.accart.auth.service.AuthenticationService.Grant;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
-import org.springframework.http.HttpStatus;
+import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.ResponseCookie;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.web.bind.annotation.CookieValue;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
+import java.util.Map;
+import java.util.UUID;
+
 @RestController
-@RequestMapping("/api/auth")
+@RequestMapping("/api/v1/auth")
+@RequiredArgsConstructor
 public class AuthController {
-
-    private final RegistrationService registrationService;
-    private final EmailVerificationService emailVerificationService;
-    private final AuthenticationService authenticationService;
-    private final PasswordResetService passwordResetService;
-
-    public AuthController(RegistrationService registrationService,
-                          EmailVerificationService emailVerificationService,
-                          AuthenticationService authenticationService,
-                          PasswordResetService passwordResetService) {
-        this.registrationService = registrationService;
-        this.emailVerificationService = emailVerificationService;
-        this.authenticationService = authenticationService;
-        this.passwordResetService = passwordResetService;
-    }
-
-    @PostMapping("/register")
-    @ResponseStatus(HttpStatus.CREATED)
-    public RegisterResponse register(@Valid @RequestBody RegisterRequest request) {
-        return registrationService.register(request);
-    }
-
-    @PostMapping("/verify-email")
-    public MessageResponse verifyEmail(@Valid @RequestBody VerifyEmailRequest request) {
-        return emailVerificationService.verify(request);
-    }
-
-    @PostMapping("/resend-verification")
-    public MessageResponse resendVerification(@Valid @RequestBody ResendVerificationRequest request) {
-        return emailVerificationService.resend(request);
-    }
+    private static final String COOKIE = "accart_rt";
+    private final AuthenticationService auth;
 
     @PostMapping("/login")
-    public AuthResponse login(@Valid @RequestBody LoginRequest request, ClientContext context) {
-        return authenticationService.login(request, context);
+    public ResponseEntity<TokenResponse> login(@Valid @RequestBody LoginRequest request, HttpServletRequest http) {
+        return granted(auth.login(request, client(http)));
     }
 
     @PostMapping("/refresh")
-    public TokenResponse refresh(@Valid @RequestBody RefreshTokenRequest request, ClientContext context) {
-        return authenticationService.refresh(request, context);
+    public ResponseEntity<TokenResponse> refresh(@CookieValue(name = COOKIE, required = false) String token,
+                                                 HttpServletRequest http) {
+        return granted(auth.refresh(token, client(http)));
     }
 
     @PostMapping("/logout")
-    public MessageResponse logout(@Valid @RequestBody RefreshTokenRequest request) {
-        return authenticationService.logout(request);
+    public ResponseEntity<Void> logout(@CookieValue(name = COOKIE, required = false) String token) {
+        auth.logout(token);
+        return ResponseEntity.noContent().header(HttpHeaders.SET_COOKIE, cookie("", 0)).build();
     }
 
-    @PostMapping("/logout-all")
-    public MessageResponse logoutAll(AuthenticatedUser principal) {
-        return authenticationService.logoutAll(principal);
+    @GetMapping("/me")
+    public UserResponse me(@AuthenticationPrincipal Jwt jwt) {
+        return auth.me(UUID.fromString(jwt.getSubject()));
     }
 
-    @PostMapping("/forgot-password")
-    public MessageResponse forgotPassword(@Valid @RequestBody ForgotPasswordRequest request) {
-        return passwordResetService.requestReset(request);
+    @GetMapping("/admin/stats")
+    public Map<String, Long> stats() {
+        return Map.of("users", auth.userCount());
     }
 
-    @PostMapping("/reset-password")
-    public MessageResponse resetPassword(@Valid @RequestBody ResetPasswordRequest request) {
-        return passwordResetService.reset(request);
+    private static Client client(HttpServletRequest request) {
+        return new Client(request.getRemoteAddr(), request.getHeader(HttpHeaders.USER_AGENT));
+    }
+
+    private static ResponseEntity<TokenResponse> granted(Grant grant) {
+        return ResponseEntity.ok().header(HttpHeaders.SET_COOKIE, cookie(grant.refreshToken(), grant.refreshSeconds()))
+                .body(grant.access());
+    }
+
+    private static String cookie(String token, long seconds) {
+        return ResponseCookie.from(COOKIE, token).path("/api/v1/auth").secure(true)
+                .httpOnly(true).sameSite("Strict").maxAge(seconds).build().toString();
     }
 }

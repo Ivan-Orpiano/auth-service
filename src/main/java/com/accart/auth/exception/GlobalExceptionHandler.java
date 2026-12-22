@@ -1,168 +1,56 @@
 package com.accart.auth.exception;
 
 import com.accart.auth.dto.response.ApiErrorResponse;
-import com.accart.auth.dto.response.ApiErrorResponse.FieldViolation;
+import com.accart.auth.dto.response.ApiErrorResponse.Detail;
 import jakarta.servlet.http.HttpServletRequest;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpHeaders;
-import org.springframework.http.HttpStatusCode;
-import org.springframework.http.MediaType;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
-import org.springframework.security.access.AccessDeniedException;
-import org.springframework.security.core.AuthenticationException;
+import org.springframework.web.ErrorResponse;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
-import org.springframework.web.context.request.ServletWebRequest;
-import org.springframework.web.context.request.WebRequest;
-import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
 
-import java.time.Clock;
 import java.time.Instant;
-import java.util.Comparator;
-import java.util.List;
-import java.util.Objects;
-import java.util.stream.Stream;
+import java.util.UUID;
 
-@Slf4j
 @RestControllerAdvice
-public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
-
-    private final Clock clock;
-
-    public GlobalExceptionHandler(Clock clock) {
-        this.clock = clock;
-    }
-
-    // ---- Our own domain exceptions ------------------------------------------------------------
-
+@Slf4j
+public class GlobalExceptionHandler {
     @ExceptionHandler(AuthException.class)
-    public ResponseEntity<Object> handleAuthException(AuthException ex, HttpServletRequest request) {
-        ErrorCode code = ex.getErrorCode();
-        log.debug("Auth error {} on {}", code, request.getRequestURI());
-
-        HttpHeaders headers = new HttpHeaders();
-        if (ex instanceof TooManyRequestsException tooMany && tooMany.getRetryAfter() != null) {
-            long seconds = Math.max(1L, (tooMany.getRetryAfter().toMillis() + 999) / 1000);
-            headers.set(HttpHeaders.RETRY_AFTER, String.valueOf(seconds));
+    ResponseEntity<ApiErrorResponse> auth(AuthException ex, HttpServletRequest request) {
+        var response = ResponseEntity.status(ex.status());
+        if (ex instanceof RateLimitException limited) {
+            response.header(HttpHeaders.RETRY_AFTER, Long.toString(limited.retryAfter()));
         }
-        return build(code.getStatus(), code, ex.getMessage(), request.getRequestURI(), List.of(), headers);
+        return response.body(ApiErrorResponse.of(ex.status().value(), ex.code(), ex.getMessage(), request.getRequestURI()));
     }
 
-    // ---- Data layer ---------------------------------------------------------------------------
-
-    /**
-     * Known uniqueness races (for example a duplicate email) are translated by the services into
-     * specific exceptions. Anything that still reaches here is unexpected, so it is logged in full
-     * but never described to the client.
-     */
-    @ExceptionHandler(DataIntegrityViolationException.class)
-    public ResponseEntity<Object> handleDataIntegrity(DataIntegrityViolationException ex,
-                                                      HttpServletRequest request) {
-        log.error("Unhandled data integrity violation on {}", request.getRequestURI(), ex);
-        ErrorCode code = ErrorCode.CONFLICT;
-        return build(code.getStatus(), code, code.getDefaultMessage(), request.getRequestURI(), List.of(), null);
+    @ExceptionHandler(MethodArgumentNotValidException.class)
+    ResponseEntity<ApiErrorResponse> validation(MethodArgumentNotValidException ex, HttpServletRequest request) {
+        var details = ex.getBindingResult().getFieldErrors().stream()
+                .map(error -> new Detail(error.getField(), error.getDefaultMessage())).toList();
+        return ResponseEntity.badRequest().body(new ApiErrorResponse(Instant.now(), 400, "VALIDATION_FAILED",
+                "Request validation failed", request.getRequestURI(), UUID.randomUUID(), details));
     }
 
-    // ---- Catch-all ----------------------------------------------------------------------------
+    @ExceptionHandler(HttpMessageNotReadableException.class)
+    ResponseEntity<ApiErrorResponse> malformed(HttpServletRequest request) {
+        return ResponseEntity.badRequest().body(ApiErrorResponse.of(400, "BAD_REQUEST",
+                "Invalid request body", request.getRequestURI()));
+    }
 
     @ExceptionHandler(Exception.class)
-    public ResponseEntity<Object> handleUnexpected(Exception ex, HttpServletRequest request) throws Exception {
-        // Let Spring Security's filter chain produce the 401/403 for these.
-        if (ex instanceof AccessDeniedException || ex instanceof AuthenticationException) {
-            throw ex;
+    ResponseEntity<ApiErrorResponse> other(Exception ex, HttpServletRequest request) {
+        if (ex instanceof ErrorResponse error && error.getStatusCode().is4xxClientError()) {
+            HttpStatus status = HttpStatus.valueOf(error.getStatusCode().value());
+            return ResponseEntity.status(status).headers(error.getHeaders()).body(ApiErrorResponse.of(
+                    status.value(), status.name(), status.getReasonPhrase(), request.getRequestURI()));
         }
-        log.error("Unexpected error on {}", request.getRequestURI(), ex);
-        ErrorCode code = ErrorCode.INTERNAL_ERROR;
-        return build(code.getStatus(), code, code.getDefaultMessage(), request.getRequestURI(), List.of(), null);
-    }
-
-    // ---- Spring MVC exceptions (overrides of ResponseEntityExceptionHandler hooks) ------------
-
-    @Override
-    protected ResponseEntity<Object> handleMethodArgumentNotValid(MethodArgumentNotValidException ex,
-                                                                  HttpHeaders headers,
-                                                                  HttpStatusCode status,
-                                                                  WebRequest request) {
-        // Only field names and our own constraint messages: rejected values are never echoed back.
-        List<FieldViolation> violations = Stream.concat(
-                        ex.getBindingResult().getFieldErrors().stream()
-                                .map(e -> new FieldViolation(e.getField(), messageOf(e.getDefaultMessage()))),
-                        ex.getBindingResult().getGlobalErrors().stream()
-                                .map(e -> new FieldViolation(e.getObjectName(), messageOf(e.getDefaultMessage()))))
-                .sorted(Comparator.comparing(FieldViolation::field).thenComparing(FieldViolation::message))
-                .toList();
-
-        ErrorCode code = ErrorCode.VALIDATION_FAILED;
-        return build(status, code, code.getDefaultMessage(), path(request), violations, headers);
-    }
-
-    @Override
-    protected ResponseEntity<Object> handleHttpMessageNotReadable(HttpMessageNotReadableException ex,
-                                                                  HttpHeaders headers,
-                                                                  HttpStatusCode status,
-                                                                  WebRequest request) {
-        // Jackson's message can expose class and field internals, so it is deliberately dropped.
-        ErrorCode code = ErrorCode.MALFORMED_REQUEST;
-        return build(status, code, code.getDefaultMessage(), path(request), List.of(), headers);
-    }
-
-    /** Funnel for every other Spring MVC exception: 404, 405, 406, 415, type mismatches, and so on. */
-    @Override
-    protected ResponseEntity<Object> handleExceptionInternal(Exception ex,
-                                                             Object body,
-                                                             HttpHeaders headers,
-                                                             HttpStatusCode statusCode,
-                                                             WebRequest request) {
-        ErrorCode code = codeFor(statusCode);
-        if (statusCode.is5xxServerError()) {
-            log.error("MVC exception on {}", path(request), ex);
-        } else {
-            log.debug("MVC exception {} on {}", ex.getClass().getSimpleName(), path(request));
-        }
-        return build(statusCode, code, code.getDefaultMessage(), path(request), List.of(), headers);
-    }
-
-    // ---- Helpers ------------------------------------------------------------------------------
-
-    private ResponseEntity<Object> build(HttpStatusCode status,
-                                         ErrorCode code,
-                                         String message,
-                                         String path,
-                                         List<FieldViolation> violations,
-                                         HttpHeaders headers) {
-        HttpHeaders responseHeaders = new HttpHeaders();
-        if (headers != null) {
-            responseHeaders.putAll(headers); // keeps headers Spring adds, such as Allow on a 405
-        }
-        // Set explicitly so the JSON error is returned even when the client's Accept header is odd.
-        responseHeaders.setContentType(MediaType.APPLICATION_JSON);
-
-        ApiErrorResponse body = new ApiErrorResponse(
-                Instant.now(clock), status.value(), code.name(), message, path, violations);
-        return new ResponseEntity<>(body, responseHeaders, status);
-    }
-
-    private static ErrorCode codeFor(HttpStatusCode status) {
-        return switch (status.value()) {
-            case 400 -> ErrorCode.BAD_REQUEST;
-            case 404 -> ErrorCode.NOT_FOUND;
-            case 405 -> ErrorCode.METHOD_NOT_ALLOWED;
-            case 406 -> ErrorCode.NOT_ACCEPTABLE;
-            case 415 -> ErrorCode.UNSUPPORTED_MEDIA_TYPE;
-            default -> status.is5xxServerError() ? ErrorCode.INTERNAL_ERROR : ErrorCode.BAD_REQUEST;
-        };
-    }
-
-    private static String path(WebRequest request) {
-        return request instanceof ServletWebRequest servletRequest
-                ? servletRequest.getRequest().getRequestURI()
-                : null;
-    }
-
-    private static String messageOf(String message) {
-        return Objects.requireNonNullElse(message, "Invalid value");
+        var body = ApiErrorResponse.of(500, "INTERNAL_ERROR", "Unable to process request", request.getRequestURI());
+        log.error("Request {} failed ({})", body.traceId(), ex.getClass().getSimpleName());
+        return ResponseEntity.internalServerError().body(body);
     }
 }

@@ -1,20 +1,17 @@
 package com.accart.auth.exception;
 
-public abstract class AuthException extends RuntimeException {
+import org.springframework.http.HttpStatus;
 
-    private final ErrorCode errorCode;
+public class AuthException extends RuntimeException {
+    private final HttpStatus status;
+    private final String code;
 
-    protected AuthException(ErrorCode errorCode) {
-        this(errorCode, errorCode.getDefaultMessage());
+    public AuthException(HttpStatus status, String code, String message) {
+        super(message);
+        this.status = status;
+        this.code = code;
     }
 
-    protected AuthException(ErrorCode errorCode, String message) {
-        // Expected business failures: no suppression, no stack trace.
-        super(message, null, false, false);
-        this.errorCode = errorCode;
-    }
-
-    public ErrorCode getErrorCode() {
-        return errorCode;
-    }
+    public HttpStatus status() { return status; }
+    public String code() { return code; }
 }

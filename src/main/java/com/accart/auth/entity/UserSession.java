@@ -31,7 +31,10 @@ import java.util.UUID;
 @Table(
         name = "user_sessions",
         uniqueConstraints = @UniqueConstraint(name = "uq_sessions_token", columnNames = "token_hash"),
-        indexes = @Index(name = "idx_sessions_active", columnList = "user_id, revoked_at, expires_at")
+        indexes = {
+                @Index(name = "idx_sessions_active", columnList = "user_id, revoked_at, expires_at"),
+                @Index(name = "idx_sessions_family", columnList = "family_id")
+        }
 )
 @Getter
 @Setter
@@ -44,6 +47,11 @@ public class UserSession {
     @JdbcTypeCode(SqlTypes.CHAR)
     @Column(name = "id", length = 36, nullable = false, updatable = false, columnDefinition = "CHAR(36)")
     private UUID id;
+
+    // Shared by every rotation of the same login.
+    @JdbcTypeCode(SqlTypes.CHAR)
+    @Column(name = "family_id", length = 36, nullable = false, updatable = false, columnDefinition = "CHAR(36)")
+    private UUID familyId;
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(

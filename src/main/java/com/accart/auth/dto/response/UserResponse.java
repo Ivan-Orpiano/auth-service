@@ -1,18 +1,7 @@
 package com.accart.auth.dto.response;
 
 import java.time.Instant;
-import java.util.UUID;
+import java.util.List;
 
-public record UserResponse(
-        UUID id,
-        String email,
-        boolean emailVerified,
-        String fullName,
-        String phone,
-        String avatarUrl,
-        String locale,
-        String timezone,
-        Instant lastLoginAt,
-        Instant createdAt
-) {
-}
+public record UserResponse(String email, String fullName, boolean emailVerified, List<String> roles,
+                           Instant lastLoginAt) {}
